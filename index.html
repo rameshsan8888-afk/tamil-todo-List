@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ta">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>என் வேலைப் பட்டியல்</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #000; color: #ffe600; font-family: sans-serif; line-height: 1.6; }
+  main { max-width: 520px; margin: 0 auto; padding: 32px 16px; }
+  h1 { text-align: center; font-size: 1.6rem; }
+  form { display: flex; flex-wrap: wrap; gap: 8px; }
+  input[type=text] { flex: 1 1 200px; min-width: 0; padding: 12px; background: #000; color: #ffe600; border: 2px solid #ffe600; border-radius: 6px; font: inherit; }
+  input::placeholder { color: #b8a800; }
+  button { font: inherit; cursor: pointer; border-radius: 6px; }
+  .add { flex: 1 0 auto; padding: 12px 18px; background: #ffe600; color: #000; border: 2px solid #ffe600; font-weight: bold; }
+  ul { list-style: none; padding: 0; }
+  li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #4d4600; }
+  li input { width: 20px; height: 20px; accent-color: #ffe600; flex: none; }
+  li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  li.done span { text-decoration: line-through; color: #b8a800; }
+  .del { background: none; color: #ffe600; border: 1px solid #ffe600; padding: 2px 10px; }
+  #status { text-align: center; color: #b8a800; }
+</style>
+</head>
+<body>
+<main>
+  <h1>📝 என் வேலைப் பட்டியல்</h1>
+  <form id="form">
+    <input type="text" id="task" placeholder="புதிய வேலையை எழுதுங்கள்..." aria-label="புதிய வேலை">
+    <button type="submit" class="add">வேலையைச் செய்</button>
+  </form>
+  <ul id="list"></ul>
+  <p id="status" aria-live="polite"></p>
+</main>
+
+<script>
+  const form = document.getElementById("form");
+  const input = document.getElementById("task");
+  const list = document.getElementById("list");
+  const statusText = document.getElementById("status");
+
+  let tasks = [];
+  try {
+    const saved = JSON.parse(localStorage.getItem("tamilTodo"));
+    if (Array.isArray(saved)) tasks = saved;
+  } catch (e) {}
+
+  function save() {
+    try { localStorage.setItem("tamilTodo", JSON.stringify(tasks)); } catch (e) {}
+  }
+
+  function render() {
+    list.innerHTML = "";
+    tasks.forEach((t, i) => {
+      const li = document.createElement("li");
+      if (t.done) li.className = "done";
+
+      const check = document.createElement("input");
+      check.type = "checkbox";
+      check.checked = t.done;
+      check.setAttribute("aria-label", "முடிந்தது: " + t.text);
+      check.onchange = () => { t.done = check.checked; save(); render(); };
+
+      const span = document.createElement("span");
+      span.textContent = t.text;
+
+      const del = document.createElement("button");
+      del.className = "del";
+      del.textContent = "நீக்கு";
+      del.onclick = () => { tasks.splice(i, 1); save(); render(); };
+
+      li.append(check, span, del);
+      list.appendChild(li);
+    });
+
+    const left = tasks.filter(t => !t.done).length;
+    statusText.textContent =
+      tasks.length === 0 ? "இன்னும் வேலை எதுவும் சேர்க்கவில்லை." :
+      left === 0 ? "🎉 எல்லா வேலையும் முடிந்தது!" :
+      "மீதமுள்ள வேலைகள்: " + left;
+  }
+
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    const text = input.value.trim();
+        if (!text) { input.focus(); return; }
+    tasks.push({ text, done: false });
+    input.value = "";
+    save();
+    render();
+  });
+
+  render();
+</script>
+</body>
+</html>
